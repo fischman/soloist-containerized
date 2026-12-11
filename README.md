@@ -24,8 +24,7 @@ by you.
 ```sh
 podman build -t soloist .
 
-STATE=~/.local/share/soloist-podman   # any host dir
-mkdir -p "$STATE"
+STATE=`pwd`/state # any host dir
 PW="$XDG_RUNTIME_DIR/pipewire-0:/run/pipewire/pipewire-0"
 
 # 1. Store the API key (from developer.spotify.com/dashboard/soloist) in $STATE/data.
@@ -33,8 +32,13 @@ PW="$XDG_RUNTIME_DIR/pipewire-0:/run/pipewire/pipewire-0"
 podman run --rm -i -v "$STATE:/state" soloist setup-api-key
 
 # 2. Pair once. Needs the host network for local discovery (mDNS + ZeroConf HTTP).
-#    Select "Soloist" in the Spotify app; the process stores the session and exits.
+#    Select "Soloist" in the (Android) Spotify app; the process stores the session and exits.
+#    This requires either disabling the host's firewall, or allowing incoming 
+#    udp:5353 and tcp:N for N listed as `Started ZeroConf service on port` if the following
+#    command is running with a trailing `-v`. On NixOS this looks like:
+#    sudo nixos-firewall-tool open udp 5353 && sudo nixos-firewall-tool open tcp <N>
 podman run --rm --network host -v "$STATE:/state" -v "$PW" soloist --device-name=Soloist --pair
+# If changed NixOS firewall above, reset with: sudo nixos-firewall-tool reset
 
 # 3. Run on the default (pasta) network.
 podman run -d --name soloist -v "$STATE:/state" -v "$PW" soloist
@@ -58,9 +62,5 @@ podman run -d --name soloist -v "$STATE:/state" -v "$PW" soloist \
 - The PipeWire socket is a single-file bind mount. If the host PipeWire
   restarts, the socket is recreated and the container keeps the old one;
   restart the container.
-- Untested so far: audio output, pairing, and whether the paired device stays
-  reachable from the Spotify app without `--network host`. Tested: image build,
-  `setup-api-key`, daemon startup, `ctl status` via `podman exec`, clean
-  shutdown on `podman stop`.
-- Soloist builds expire 90 days after build (exit code 10). Rebuild with
-  `podman build --no-cache -t soloist .` to fetch a new one.
+- Soloist builds expire 90 days after build (exit code 10). Bump
+  CACHE_POISON in Dockerfile and rebuild to fetch a new build.

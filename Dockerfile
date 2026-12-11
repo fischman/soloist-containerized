@@ -7,15 +7,12 @@ RUN apt update \
  && apt install -y --no-install-recommends libatomic1 ca-certificates curl pipewire-bin \
  && rm -rf /var/lib/apt/lists/*
 
+CACHE_POISON=1 # Bump to force new soloist version to be downloaded.
 RUN mkdir -p /opt/soloist \
  && curl -fsSL https://soloist-builds.spotifycdn.com/soloist_release_x86_64.tar.gz \
     | tar -xz -C /opt/soloist \
  && /opt/soloist/soloist --version
 
-# Rootless podman maps container root to the invoking host user, so running as
-# root here lets soloist open the host user's PipeWire socket and write the
-# bind-mounted state directory with the host user's ownership.
-#
 # Both the daemon and `soloist ctl` resolve their default dirs from these, so
 # `podman exec <ctr> soloist ctl <cmd>` finds the daemon (via ws.addr/ws.port
 # in the data dir) without extra flags.
