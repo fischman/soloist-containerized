@@ -3,11 +3,6 @@
 Runs [Spotify Soloist](https://developer.spotify.com/personal/documentation/soloist/)
 in a rootless podman container, playing to the host's PipeWire.
 
-No `--userns keep-id`, no `--privileged`, no `--security-opt`, no SELinux
-relabel (NixOS has no SELinux). Container root maps to your host user, so it
-can open your PipeWire socket and files it writes to the state dir are owned
-by you.
-
 ## What the image sets
 
 - `STATE_DIRECTORY=/state/data`, `CACHE_DIRECTORY=/state/cache`: the daemon
